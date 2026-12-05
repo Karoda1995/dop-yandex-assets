@@ -1,0 +1,32 @@
+name: Deploy public level images
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Extract image files
+        run: |
+          mkdir -p site/v1
+          unzip -q boards-1.zip -d site/v1
+          unzip -q boards-2.zip -d site/v1
+          test "$(find site/v1/images/boards -type f -name '*.avif' | wc -l)" -eq 118
+          test "$(find site -type f | wc -l)" -eq 118
+          printf '<!doctype html><meta charset="utf-8"><title>DOP level images</title><p>DOP level images</p>\n' > site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
